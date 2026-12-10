@@ -102,7 +102,7 @@ func (u *udpServer) cleanUp() {
 }
 
 // readWriteLoop reads the UDP packet in, and then echos the data back
-// in a rate limited way
+// in a rate limited way, or directly if the rate limit is disabled
 func (u *udpServer) readWriteLoop(ctx context.Context) {
 	go func() {
 		defer u.unhealthy()
@@ -118,6 +118,10 @@ func (u *udpServer) readWriteLoop(ctx context.Context) {
 						return
 					}
 					u.logger.WithError(err).Error("Error reading udp packet")
+					continue
+				}
+				if u.rateLimit == 0 {
+					u.echoResponse(b, sender)
 					continue
 				}
 				go u.rateLimitedEchoResponse(b, sender)
@@ -141,12 +145,17 @@ func (u *udpServer) rateLimitedEchoResponse(b []byte, sender net.Addr) {
 	u.limitsMutex.Unlock()
 
 	if vis.limit.Allow() {
-		b = bytes.TrimRight(b, "\x00")
-		if _, err := u.conn.WriteTo(b, sender); err != nil {
-			u.logger.WithError(err).Error("Error sending returning udp packet")
-		}
+		u.echoResponse(b, sender)
 	} else {
 		logger.WithField("addr", sender.String()).Warn("Rate limited. No response sent")
+	}
+}
+
+// echoResponse echos the udp request back to the sender
+func (u *udpServer) echoResponse(b []byte, sender net.Addr) {
+	b = bytes.TrimRight(b, "\x00")
+	if _, err := u.conn.WriteTo(b, sender); err != nil {
+		u.logger.WithError(err).Error("Error sending returning udp packet")
 	}
 }
 

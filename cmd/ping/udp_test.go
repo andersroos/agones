@@ -98,6 +98,39 @@ func TestUDPServerCleanup(t *testing.T) {
 	assert.Empty(t, u.limits)
 }
 
+func TestUDPServerRateLimitDisabled(t *testing.T) {
+	t.Parallel()
+
+	u, err := defaultFixture(clock.RealClock{})
+	require.NoError(t, err)
+	defer u.close()
+	u.rateLimit = 0
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	u.readWriteLoop(ctx)
+
+	client, err := net.Dial("udp", u.conn.LocalAddr().String())
+	require.NoError(t, err)
+	defer client.Close() // nolint: errcheck
+	require.NoError(t, client.SetReadDeadline(time.Now().Add(5*time.Second)))
+
+	// well above the burst of the fixture, so all would not pass a rate limit
+	for i := 0; i < 50; i++ {
+		_, err = client.Write([]byte("ping"))
+		require.NoError(t, err)
+
+		b := make([]byte, 1024)
+		n, err := client.Read(b)
+		require.NoError(t, err)
+		assert.Equal(t, "ping", string(b[:n]))
+	}
+
+	u.limitsMutex.Lock()
+	defer u.limitsMutex.Unlock()
+	assert.Empty(t, u.limits)
+}
+
 func TestUDPServerHealth(t *testing.T) {
 	t.Parallel()
 

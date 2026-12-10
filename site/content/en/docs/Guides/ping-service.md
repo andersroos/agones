@@ -41,6 +41,10 @@ per sender address, per running instance (default is 2).
 
 This rate limit can be raised or lowered via the Helm install parameter `agones.ping.udp.rateLimit`.
 
+{{% feature publishVersion="1.63.0" %}}
+Setting `agones.ping.udp.rateLimit` to `0` disables rate limiting, and every packet is echoed back.
+{{% /feature %}}
+
 UDP packets are also limited to 1024 bytes in size. 
 
 To lookup the details of this service, run `kubectl describe service agones-ping-udp-service --namespace=agones-system`

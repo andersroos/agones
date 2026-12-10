@@ -133,7 +133,7 @@ func parseEnvFlags() config {
 	viper.SetDefault(udpRateLimitFlag, 20)
 
 	pflag.String(httpResponseFlag, viper.GetString(httpResponseFlag), "Flag to set text value when a 200 response is returned. Can be useful to identify clusters. Defaults to 'ok' Can also use HTTP_RESPONSE env variable")
-	pflag.Float64(udpRateLimitFlag, viper.GetFloat64(udpRateLimitFlag), "Flag to set how many UDP requests can be handled by a single source IP per second. Defaults to 20. Can also use UDP_RATE_LIMIT env variable")
+	pflag.Float64(udpRateLimitFlag, viper.GetFloat64(udpRateLimitFlag), "Flag to set how many UDP requests can be handled by a single source IP per second. 0 disables rate limiting. Defaults to 20. Can also use UDP_RATE_LIMIT env variable")
 	runtime.FeaturesBindFlags()
 	pflag.Parse()
 
